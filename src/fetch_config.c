@@ -10,9 +10,9 @@
  *         Image="~/.config/GnuChanFetch/logo.png",   the picture, or ""
  *         ImageRows=16,                              how tall, in text rows
  *         Gap=3,                                     blank columns after it
- *         ImageBackground="#0b0310",                 behind a see-through logo
+ *         ImageBackground="#1a0b2e",                 behind a see-through logo
  *         Fields=["os", "kernel", "cpu"],            which lines, in order
- *         Colours=["#0b0310", "#32143f"],            the swatch under the title
+ *         Colours=["#1a0b2e", "#32143f"],            the swatch under the title
  *     )
  *
  * The defaults are laid down first and the walk only ever changes what the file
@@ -47,8 +47,8 @@ static const char *const DEFAULT_FIELDS[] = {
 /* The swatch a machine that never wrote a script gets: the desktop's purple
    ramp, the same colours the shipped script names. */
 static const char *const DEFAULT_COLOURS[] = {
-    "#0b0310", "#32143f", "#542080", "#6d28d9",
-    "#9333ea", "#a855f7", "#c77dff", "#d8a4ff",
+    "#1a0b2e", "#32143f", "#32143f", "#7b2cbf",
+    "#7b2cbf", "#a855f7", "#c77dff", "#9d7bba",
 };
 #define DEFAULT_COLOUR_COUNT \
     ((int)(sizeof(DEFAULT_COLOURS) / sizeof(DEFAULT_COLOURS[0])))
@@ -63,7 +63,7 @@ void fetch_config_defaults(FetchConfig *config) {
     config->image_rows = 16;
     config->gap = 3;
     snprintf(config->image_background, sizeof(config->image_background),
-             "#0b0310");
+             "#1a0b2e");
 
     for (int i = 0; i < DEFAULT_FIELD_COUNT && i < FETCH_MAX_FIELDS; i++) {
         snprintf(config->fields[config->field_count],
@@ -191,6 +191,34 @@ char *fetch_config_path(char *buffer, unsigned int size) {
     return buffer;
 }
 
+
+static void apply_system_theme(FetchConfig *config) {
+    typedef struct { const char *name; const char *bg; const char *sw[8]; } P;
+    static const P presets[] = {
+        {"Purple","#1a0b2e",{"#1a0b2e","#32143f","#32143f","#7b2cbf","#7b2cbf","#a855f7","#c77dff","#9d7bba"}},
+        {"Black","#101010",{"#101010","#202020","#383838","#666666","#888888","#aaaaaa","#c4c4c4","#dddddd"}},
+        {"White","#ffffff",{"#ffffff","#e8e8e8","#d4d4d4","#aaaaaa","#888888","#666666","#414141","#222222"}},
+        {"Gray","#101010",{"#101010","#202020","#383838","#666666","#888888","#aaaaaa","#a0a0a0","#cccccc"}},
+        {"Blue","#161e27",{"#161e27","#27323f","#40566f","#5e82aa","#55a5ff","#7dbfff","#a8d4ff","#d0e8ff"}},
+        {"Green","#17231a",{"#17231a","#28382c","#41634a","#61966f","#5bd27a","#84e09a","#aeeebd","#d7f7df"}},
+        {"Orange","#271e16",{"#271e16","#3f3127","#6f543f","#aa7e5d","#ff9c52","#ffb47f","#ffcca8","#ffe4d0"}},
+        {"Yellow","#252214",{"#252214","#3b3623","#695f39","#a09053","#e7c43c","#efd36b","#f5e199","#fbf0c8"}},
+        {"Red","#27181a",{"#27181a","#3f292c","#6f4449","#aa666e","#ff6678","#ff8d9a","#ffb3bc","#ffd9de"}},
+        {"Pink","#271a20",{"#271a20","#3f2c35","#6f495b","#aa6e8a","#ff78b7","#ff99ca","#ffb9dc","#ffdaee"}},
+    };
+    char sys[1024]; const char *xdg=getenv("XDG_CONFIG_HOME"), *home=getenv("HOME");
+    if(xdg&&*xdg) snprintf(sys,sizeof(sys),"%s/GnuChanSettings/system.conf",xdg);
+    else if(home&&*home) snprintf(sys,sizeof(sys),"%s/.config/GnuChanSettings/system.conf",home);
+    else return;
+    FILE *f=fopen(sys,"r"); if(!f) return; char line[512],name[64]="Purple";
+    while(fgets(line,sizeof(line),f)){char *q=line; while(*q==' '||*q=='\t')q++; if(strncmp(q,"ThemeColor",10)!=0) continue; char *eq=strchr(q,'='); if(!eq) continue; char *v=eq+1; while(*v==' '||*v=='\t'||*v=='"'||*v=='\'')v++; size_t n=strcspn(v," \t\r\n\"'#;,"); if(n>0&&n<sizeof(name)){memcpy(name,v,n);name[n]='\0';} break;}
+    fclose(f);
+    for(size_t i=0;i<sizeof(presets)/sizeof(presets[0]);i++){ if(strcmp(presets[i].name,name)!=0) continue;
+        snprintf(config->image_background,sizeof(config->image_background),"%s",presets[i].bg);
+        config->colour_count = 8;
+        for(int k=0;k<8;k++) snprintf(config->colours[k],sizeof(config->colours[k]),"%s",presets[i].sw[k]);
+        return; }
+}
 int fetch_config_load(FetchConfig *config, const char *path) {
     /* The defaults are laid down first, and the walk only ever changes what
        the file names. That is what makes a settings file able to name one field
@@ -200,6 +228,7 @@ int fetch_config_load(FetchConfig *config, const char *path) {
     if (!path || !path[0]) {
         snprintf(config->error, sizeof(config->error),
                  "no settings file was found");
+        apply_system_theme(config);
         return -1;
     }
 
@@ -229,6 +258,7 @@ int fetch_config_load(FetchConfig *config, const char *path) {
            is meant for here. */
     }
     fetch_parse_free(statements, count);
+    apply_system_theme(config);
     return 0;
 }
 

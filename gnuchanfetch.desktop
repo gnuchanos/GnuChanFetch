@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=GnuChan Fetch
+Comment=System information fetch tool
+Exec=GnuChanFetch
+TryExec=GnuChanFetch
+Icon=utilities-system-monitor
+Terminal=true
+StartupNotify=false
+Categories=System;Utility;

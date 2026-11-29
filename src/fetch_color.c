@@ -3,7 +3,7 @@
  *
  * The whole of this file is one reader, and it is here rather than beside either
  * of its callers because there are two of them: the swatch in fetch_draw.c and
- * the picture's background. They must agree on what "#d400ff" means, and the way
+ * the picture's background. They must agree on what "#c77dff" means, and the way
  * to make them agree is to have one place that says it.
  *
  * The forms accepted are the ones a person actually writes in a style file:

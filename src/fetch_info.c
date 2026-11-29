@@ -155,8 +155,23 @@ static void read_kernel(char *out, unsigned int size) {
 /* Whether dpkg says a package is installed. The status line is what is read
    and not the version column, because a package that is present but removed
    ("rc") still has a version and is not installed. */
+static int package_name_safe(const char *name) {
+    if (!name || !*name) return 0;
+    for (const unsigned char *p = (const unsigned char *)name; *p; p++) {
+        if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') ||
+              (*p >= '0' && *p <= '9') || *p == '+' || *p == '.' ||
+              *p == '-')) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int package_installed(const char *name) {
     char command[256];
+    if (!package_name_safe(name)) {
+        return 0;
+    }
     snprintf(command, sizeof(command),
              "dpkg-query -W -f='${Status}' %s 2>/dev/null", name);
     FILE *file = popen(command, "r");
