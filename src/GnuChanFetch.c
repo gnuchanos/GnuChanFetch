@@ -32,7 +32,7 @@
 #include "gnuchan_lang.h"
 
 #define PROGRAM_NAME    "GnuChanFetch"
-#define PROGRAM_VERSION "1.0"
+#define PROGRAM_VERSION "1.1"
 
 static int terminal_columns(void) {
     struct winsize size;
